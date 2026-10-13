@@ -255,11 +255,14 @@ func (h *historyStore) snapshot() historyData {
 }
 
 func (h *historyStore) remainingText(state BatteryState) string {
+	return remainingTextFor(h.snapshot(), state, time.Now())
+}
+
+func remainingTextFor(data historyData, state BatteryState, now time.Time) string {
 	if state.Error != "" || state.Percent < 0 || state.Charge != ChargeNormal {
 		return "暂无估算"
 	}
 
-	data := h.snapshot()
 	if len(data.Samples) == 0 {
 		return "暂无估算"
 	}
@@ -273,7 +276,7 @@ func (h *historyStore) remainingText(state BatteryState) string {
 		return "暂无估算"
 	}
 
-	remaining, ok := estimateRemaining(data, time.Now())
+	remaining, ok := estimateRemaining(data, now)
 	if !ok {
 		return "暂无估算"
 	}
