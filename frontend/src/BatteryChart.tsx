@@ -14,6 +14,9 @@ export function pointAt(view: HistoryView, at: number) {
 
 export default function BatteryChart({view, visible, selected}: {view: HistoryView; visible: boolean; selected: HistoryEvent | null}) {
   const host = useRef<HTMLDivElement>(null);
+  const model = useRef({view, selected});
+  model.current = {view, selected};
+  const redraw = useRef<(() => void) | null>(null);
   const empty = view.segments.length === 0;
 
   useEffect(() => {
@@ -25,23 +28,24 @@ export default function BatteryChart({view, visible, selected}: {view: HistoryVi
       return {ink: dark ? '#9da5b0' : '#7b8490', grid: dark ? '#30353b' : '#e9edf0', line: dark ? '#83adff' : '#386ee8', surface: dark ? '#252b32' : '#ffffff', text: dark ? '#e8edf3' : '#27313b', charging: dark ? 'rgba(88,173,140,.12)' : 'rgba(53,151,112,.07)', incident: dark ? '#b97665' : '#cf8a79', gap: dark ? '#454c54' : '#dbe0e5'};
     };
     function draw() {
+      const {view, selected} = model.current;
       const colors = palette();
       const areas = view.bands.filter(band => band.kind === 'charging').map(band => [{xAxis: band.from * 1000}, {xAxis: band.to * 1000}]);
       const highlights = selected ? [[{xAxis: Math.max(selected.started_at, view.from) * 1000}, {xAxis: Math.min(selected.ended_at || view.to, view.to) * 1000}]] : [];
       chart.setOption({
         animation: false,
         textStyle: {fontFamily: 'Microsoft YaHei, sans-serif'},
-        grid: [{left: 43, right: 14, top: 16, bottom: 55}, {left: 43, right: 14, height: 5, bottom: 43}],
+        grid: [{left: 43, right: 14, top: 10, bottom: 44}, {left: 43, right: 14, height: 5, bottom: 32}],
         xAxis: [
-          {type: 'time', min: view.from * 1000, max: view.to * 1000, axisLine: {show: false}, axisTick: {show: false}, axisLabel: {color: colors.ink, fontSize: 11, hideOverlap: true}, splitLine: {show: false}, axisPointer: {show: true, snap: false, label: {show: false}}},
+          {type: 'time', min: view.from * 1000, max: view.to * 1000, axisLine: {show: false}, axisTick: {show: false}, axisLabel: {color: colors.ink, fontSize: 11, hideOverlap: true, margin: 22}, splitLine: {show: false}, axisPointer: {show: true, snap: false, label: {show: false}}},
           {type: 'time', gridIndex: 1, min: view.from * 1000, max: view.to * 1000, show: false},
         ],
         yAxis: [
-          {type: 'value', min: 0, max: 100, interval: 25, axisLabel: {formatter: '{value}%', color: colors.ink, fontSize: 11}, splitLine: {lineStyle: {color: colors.grid}}, axisPointer: {show: false}},
+          {type: 'value', min: 0, max: 100, interval: host.current!.clientHeight < 180 ? 50 : 25, axisLabel: {formatter: '{value}%', color: colors.ink, fontSize: 11}, splitLine: {lineStyle: {color: colors.grid}}, axisPointer: {show: false}},
           {type: 'value', gridIndex: 1, min: 0, max: 1, show: false},
         ],
         tooltip: {
-          trigger: 'axis', confine: true, backgroundColor: colors.surface, borderColor: colors.grid, padding: [11, 14], textStyle: {color: colors.text, fontSize: 12},
+          trigger: 'axis', triggerOn: 'none', confine: true, backgroundColor: colors.surface, borderColor: colors.grid, padding: [11, 14], textStyle: {color: colors.text, fontSize: 12},
           formatter: () => {
             const point = pointAt(view, pointerAt);
             const box = document.createElement('div');
@@ -70,16 +74,27 @@ export default function BatteryChart({view, visible, selected}: {view: HistoryVi
       }, {notMerge: true});
     }
     chart.getZr().on('mousemove', event => {
-      const coordinates = chart.convertFromPixel({gridIndex: 0}, [event.offsetX, event.offsetY]);
-      if (Array.isArray(coordinates)) pointerAt = coordinates[0] / 1000;
+      const position = [event.offsetX, event.offsetY];
+      if (!chart.containPixel({gridIndex: 0}, position)) {
+        chart.dispatchAction({type: 'hideTip'});
+        return;
+      }
+      const coordinates = chart.convertFromPixel({gridIndex: 0}, position);
+      if (Array.isArray(coordinates)) {
+        pointerAt = coordinates[0] / 1000;
+        chart.dispatchAction({type: 'showTip', x: event.offsetX, y: event.offsetY});
+      }
     });
+    chart.getZr().on('globalout', () => chart.dispatchAction({type: 'hideTip'}));
     draw();
-    const resize = new ResizeObserver(() => chart.resize());
+    redraw.current = draw;
+    const resize = new ResizeObserver(() => {chart.resize(); draw()});
     resize.observe(host.current);
     const theme = new MutationObserver(draw);
     theme.observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
-    return () => {resize.disconnect(); theme.disconnect(); chart.dispose()};
-  }, [view, visible, selected]);
+    return () => {redraw.current = null; resize.disconnect(); theme.disconnect(); chart.dispose()};
+  }, [visible]);
+  useEffect(() => {redraw.current?.()}, [view, selected]);
 
   return <div className="chart-container"><div ref={host} className="battery-chart" role="img" aria-label={`最近${view.to - view.from === 86400 ? '24 小时' : '7 天'}电量曲线，未观测区间断开`} />{empty && <div className="chart-empty">此时间段暂无记录</div>}</div>;
 }

@@ -93,7 +93,10 @@ func (a *App) startup(ctx context.Context) {
 
 func (a *App) domReady(context.Context) {
 	<-a.ready
-	if a.trayErr != nil || a.historyErr != nil {
+	a.mu.Lock()
+	failed := a.trayErr != nil || a.historyErr != nil
+	a.mu.Unlock()
+	if failed {
 		a.showWindow()
 	}
 }
