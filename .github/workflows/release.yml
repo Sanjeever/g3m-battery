@@ -35,6 +35,24 @@ jobs:
             throw "VERSION ($fileVersion) 与 tag ($env:GITHUB_REF_NAME) 不一致"
           }
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend
+        run: pnpm --dir frontend install --frozen-lockfile
+
+      - name: Build frontend
+        run: pnpm --dir frontend build
+
       - name: Build
         shell: pwsh
         env:
@@ -43,7 +61,7 @@ jobs:
           $env:GOOS = "windows"
           $env:CGO_ENABLED = "0"
           $output = "g3m-battery-windows-${env:GOARCH}.exe"
-          go build -trimpath -ldflags="-H=windowsgui" -o $output ./cmd/g3m-battery
+          go build -tags production -trimpath -ldflags="-H=windowsgui" -o $output ./cmd/g3m-battery
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7

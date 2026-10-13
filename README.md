@@ -112,14 +112,16 @@ flowchart TD
 
 历史记录只保存最近 8 天。设备状态发生变化时立即记录；状态不变时最多每 5 分钟记录一次，因此不会按照 5 秒轮询频率持续写入大量重复数据。每次程序启动都会建立新的观测会话，历史计算不会把程序未运行期间跨进程连接起来。
 
-右键菜单中的“查看电量历史”会打开应用内历史窗口。窗口会显示当前状态、最后有效采样时间、数据范围、最近 24 小时或 7 天曲线、充电和放电观测，以及断连和读取失败事件：
+右键菜单中的“查看电量历史”会打开应用内历史窗口。界面使用 React、HeroUI、Tailwind CSS 和 ECharts，主题跟随系统：
 
 - 最近 24 小时和最近 7 天的电量曲线，曲线不会跨越未观测区间连接；
-- 当前状态、最后有效采样时间和历史数据范围；
+- 当前电量、连接方式和充电状态；
 - 最近一次完整充电时长；
 - 最近一次从 100% 降到 20% 的观测时长；
-- 最近的设备断连、设备枚举失败和电量读取失败事件；
-- 当前可用的预计剩余使用时间及数据不足时的原因说明；
+- 所选时间范围内的设备断连、设备枚举失败和电量读取失败事件，按需展开并分页查看；
+- 当前可用的预计剩余使用时间，数据不足时显示“暂无估算”，原因通过按钮查看；
+
+页面随窗口大小分配空间，不出现横向或纵向滚动条。事件展开时图表自动缩小，错误详情通过弹窗查看。关闭历史窗口只隐藏，后台继续采样；再次打开复用同一窗口，托盘“退出”结束程序。
 
 预计剩余使用时间只在当前处于正常非充电状态，并且有连续有效的放电数据时计算。当前实现要求最近连续数据至少覆盖 30 分钟，且电量至少下降 2 个百分点；中间发生断连、读取失败、长时间没有采样或切换连接方式时，不会跨过间隔继续计算。
 
@@ -157,10 +159,11 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run
 | --- | --- |
 | `cmd/g3m-battery/hid_windows.go` | 枚举 HID 接口、筛选设备、发送查询并读取响应 |
 | `cmd/g3m-battery/battery_state_windows.go` | 保存查询结果、映射连接方式、标准化充电状态和错误类型 |
-| `cmd/g3m-battery/history_windows.go` | 历史数据结构、采样持久化和历史窗口入口 |
+| `cmd/g3m-battery/history_windows.go` | 历史数据结构和采样持久化 |
 | `cmd/g3m-battery/history_metrics_windows.go` | 历史连续性、充电/放电时长和续航估算 |
-| `cmd/g3m-battery/history_window_windows.go` | 应用内历史窗口生命周期、消息处理和交互 |
-| `cmd/g3m-battery/history_chart_windows.go` / `history_render_windows.go` | 历史图表和窗口绘制辅助函数 |
+| `cmd/g3m-battery/history_chart_windows.go` / `history_view_windows.go` | 连续采样分段和前端展示快照 |
+| `cmd/g3m-battery/app_windows.go` | Wails 绑定、历史窗口生命周期和托盘线程协调 |
+| `frontend/src` | React 页面、HeroUI 控件和 ECharts 图表 |
 | `cmd/g3m-battery/main_windows.go` | 启动托盘、定时轮询、记录历史并协调刷新消息 |
 | `cmd/g3m-battery/tray_windows.go` | 创建 Windows 隐藏窗口、托盘图标、Tooltip 和消息分发 |
 | `cmd/g3m-battery/tray_menu_windows.go` / `tray_notification_windows.go` | 托盘菜单和通知 |
@@ -171,13 +174,15 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run
 
 ## 构建
 
-项目当前仅支持 Windows，使用 Go `1.25` 或兼容版本。在 Windows 上执行：
+项目当前仅支持 Windows，使用 Go `1.25` 或兼容版本、Node.js 24 和 pnpm。在 Windows 上执行：
 
 ```text
-go build -trimpath -ldflags="-H=windowsgui" -o g3m-battery.exe ./cmd/g3m-battery
+pnpm --dir frontend install --frozen-lockfile
+pnpm --dir frontend build
+go build -tags production -trimpath -ldflags="-H=windowsgui" -o g3m-battery.exe ./cmd/g3m-battery
 ```
 
-生成的 `g3m-battery.exe` 可以直接运行。程序不需要管理员权限，也不需要安装 HECATE Connect。
+生成的 `g3m-battery.exe` 内嵌前端资源，可以直接运行，不需要 Node.js 或本地服务。程序不需要管理员权限或 HECATE Connect，但需要 Microsoft WebView2 Runtime，缺失时会显示错误。
 
 GitHub Actions 会在推送符合 `v*.*.*` 格式的标签时自动运行，分别构建 Windows amd64 和 arm64 版本，并将以下产物发布到 GitHub Release：
 

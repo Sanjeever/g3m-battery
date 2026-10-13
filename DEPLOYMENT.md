@@ -4,13 +4,17 @@
 
 ## 本地构建
 
-使用 Go `1.25` 或兼容版本，在 Windows 上执行：
+使用 Go `1.25` 或兼容版本、Node.js 24 和 pnpm，在 Windows 上执行：
 
 ```text
-go build -trimpath -ldflags="-H=windowsgui" -o g3m-battery.exe ./cmd/g3m-battery
+pnpm --dir frontend install --frozen-lockfile
+pnpm --dir frontend build
+go build -tags production -trimpath -ldflags="-H=windowsgui" -o g3m-battery.exe ./cmd/g3m-battery
 ```
 
 发布构建使用 `CGO_ENABLED=0`，并分别设置 `GOARCH=amd64` 和 `GOARCH=arm64`。
+
+前端资源嵌入 exe，运行时不需要 Node.js 或本地服务。桌面窗口依赖 Microsoft WebView2 Runtime，缺失时明确提示错误。WebView2 缓存保存在 `%LOCALAPPDATA%\G3M Battery\WebView2`，历史文件仍使用原路径。
 
 ## 发布步骤
 
@@ -31,4 +35,4 @@ g3m-battery-windows-amd64.exe
 g3m-battery-windows-arm64.exe
 ```
 
-持续集成工作流会检查 Go 格式、差异空白、单元测试、`go vet` 和 Windows 目标架构构建；发布工作流另外检查 tag 与 `VERSION` 的一致性。程序内版本号来自 `cmd/g3m-battery/VERSION`，不会自动从 Git tag 生成。
+持续集成工作流会检查 Go 格式、差异空白、前端测试与构建、Go 单元测试、`go vet` 和 Windows 目标架构构建；发布工作流另外检查 tag 与 `VERSION` 的一致性。程序内版本号来自 `cmd/g3m-battery/VERSION`，不会自动从 Git tag 生成。

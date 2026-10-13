@@ -27,7 +27,7 @@ jobs:
       - name: Check formatting
         shell: pwsh
         run: |
-          $unformatted = @(Get-ChildItem -Path cmd/g3m-battery -Filter *.go -File | ForEach-Object { gofmt -l $_.FullName })
+          $unformatted = @(Get-ChildItem -Path cmd/g3m-battery,frontend -Filter *.go -File | ForEach-Object { gofmt -l $_.FullName })
           if ($unformatted.Count -gt 0) {
             $unformatted
             throw "发现未格式化的 Go 文件"
@@ -36,6 +36,27 @@ jobs:
       - name: Check diff
         shell: pwsh
         run: git diff --check
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend
+        run: pnpm --dir frontend install --frozen-lockfile
+
+      - name: Test frontend
+        run: pnpm --dir frontend test
+
+      - name: Build frontend
+        run: pnpm --dir frontend build
 
       - name: Test
         run: go test ./...
@@ -60,6 +81,24 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend
+        run: pnpm --dir frontend install --frozen-lockfile
+
+      - name: Build frontend
+        run: pnpm --dir frontend build
+
       - name: Build
         shell: pwsh
         env:
@@ -67,4 +106,4 @@ jobs:
         run: |
           $env:GOOS = "windows"
           $env:CGO_ENABLED = "0"
-          go build -trimpath -ldflags="-H=windowsgui" -o "ci-${env:GOARCH}.exe" ./cmd/g3m-battery
+          go build -tags production -trimpath -ldflags="-H=windowsgui" -o "ci-${env:GOARCH}.exe" ./cmd/g3m-battery
