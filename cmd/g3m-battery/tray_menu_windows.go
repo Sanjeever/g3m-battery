@@ -99,6 +99,8 @@ func (t *trayApp) showMenu() {
 			t.onHistory()
 		}
 	case menuExit:
-		postQuitMessage.Call(0)
+		if t.onQuit != nil {
+			t.onQuit()
+		}
 	}
 }

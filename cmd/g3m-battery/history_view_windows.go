@@ -84,7 +84,14 @@ func buildHistoryView(data historyData, state BatteryState, historyError string,
 	if view.Remaining == "暂无估算" {
 		view.RemainingReason = historyEstimateHint(data, metrics, now)
 	}
-	for _, samples := range historyChartSegments(data, view.From, view.To) {
+	chartData := data
+	if state.Error == "" && state.Percent >= 0 && !state.UpdatedAt.IsZero() {
+		point := historySample{At: state.UpdatedAt.Unix(), Percent: state.Percent, Transport: state.Transport, Charge: state.Charge}
+		if len(data.Samples) == 0 || point.At > data.Samples[len(data.Samples)-1].At {
+			chartData.Samples = append(append([]historySample(nil), data.Samples...), point)
+		}
+	}
+	for _, samples := range historyChartSegments(chartData, view.From, view.To) {
 		segment := make([]HistoryPoint, 0, len(samples))
 		for _, sample := range samples {
 			segment = append(segment, historyPoint(sample))
@@ -97,19 +104,19 @@ func buildHistoryView(data historyData, state BatteryState, historyError string,
 			view.Bands = append(view.Bands, HistoryBand{From: from, To: to, Kind: kind})
 		}
 	}
-	for index := 1; index < len(data.Samples); index++ {
-		before, after := data.Samples[index-1], data.Samples[index]
-		if !historySamplesContinuous(data, before, after) {
+	for index := 1; index < len(chartData.Samples); index++ {
+		before, after := chartData.Samples[index-1], chartData.Samples[index]
+		if !historySamplesContinuous(chartData, before, after) {
 			addBand(before.At, after.At, "gap")
 		} else if before.Charge == ChargeCharging {
 			addBand(before.At, after.At, "charging")
 		}
 	}
-	if len(data.Samples) == 0 {
+	if len(chartData.Samples) == 0 {
 		addBand(view.From, view.To, "gap")
 	} else {
-		addBand(view.From, data.Samples[0].At, "gap")
-		addBand(data.Samples[len(data.Samples)-1].At, view.To, "gap")
+		addBand(view.From, chartData.Samples[0].At, "gap")
+		addBand(chartData.Samples[len(chartData.Samples)-1].At, view.To, "gap")
 	}
 	for index := len(data.Incidents) - 1; index >= 0; index-- {
 		incident := data.Incidents[index]
@@ -124,4 +131,24 @@ func buildHistoryView(data historyData, state BatteryState, historyError string,
 		addBand(incident.StartedAt, end, "incident")
 	}
 	return view
+}
+
+func historyEstimateHint(data historyData, metrics historyMetrics, now time.Time) string {
+	if metrics.hasActiveIncident {
+		return "当前存在读取异常，暂不估算"
+	}
+	if len(data.Samples) < 2 {
+		return "需要至少两次连续有效采样"
+	}
+	last := data.Samples[len(data.Samples)-1]
+	if data.sessionStartedAt != 0 && last.At < data.sessionStartedAt {
+		return "等待本次启动后的有效采样"
+	}
+	if last.Charge != ChargeNormal {
+		return "充电或状态变化时不估算"
+	}
+	if now.Unix()-last.At > int64(historyMaxSampleGap/time.Second) {
+		return "最近采样已超过 10 分钟"
+	}
+	return "需要连续 30 分钟且下降至少 2%"
 }

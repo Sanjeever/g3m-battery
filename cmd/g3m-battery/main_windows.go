@@ -3,127 +3,31 @@
 package main
 
 import (
-	"fmt"
 	"log"
-	"os"
-	"runtime"
-	"syscall"
 	"time"
-	"unsafe"
+
+	"g3m-battery/frontend"
+	"github.com/wailsapp/wails/v2"
+	"github.com/wailsapp/wails/v2/pkg/options"
+	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/windows"
 )
 
 const pollInterval = 5 * time.Second
 
-var (
-	setProcessDpiAwarenessContext = user32IconDLL.NewProc("SetProcessDpiAwarenessContext")
-	setProcessDPIAware            = user32IconDLL.NewProc("SetProcessDPIAware")
-)
-
-func enableProcessDPIAwareness() {
-	if err := setProcessDpiAwarenessContext.Find(); err == nil {
-		const perMonitorAwareV2 = ^uintptr(3)
-		if result, _, _ := setProcessDpiAwarenessContext.Call(perMonitorAwareV2); result != 0 {
-			return
-		}
-	}
-	setProcessDPIAware.Call()
-}
-
 func main() {
-	runtime.LockOSThread()
-	enableProcessDPIAwareness()
-
-	logger := log.New(os.Stderr, "g3m-battery: ", log.LstdFlags)
-	instance, first, err := acquireSingleInstance()
-	if err != nil {
-		logger.Fatal(err)
+	app := newApp()
+	if err := wails.Run(&options.App{
+		Title: "G3M Pro 电量历史", Width: 1000, Height: 720, MinWidth: 760, MinHeight: 560,
+		StartHidden:        true,
+		AssetServer:        &assetserver.Options{Assets: frontend.Assets},
+		Windows:            &windows.Options{Theme: windows.SystemDefault, WebviewUserDataPath: app.webviewPath},
+		SingleInstanceLock: &options.SingleInstanceLock{UniqueId: "G3MBatteryTray", OnSecondInstanceLaunch: app.activate},
+		OnStartup:          app.startup, OnDomReady: app.domReady, OnBeforeClose: app.beforeClose, OnShutdown: app.shutdown,
+		Bind: []interface{}{app},
+	}); err != nil {
+		app.logger.Fatal(err)
 	}
-	if !first {
-		return
-	}
-	defer closeHandle.Call(uintptr(instance))
-
-	refresh := make(chan struct{}, 1)
-	stop := make(chan struct{})
-
-	history, historyErr := newHistoryStore()
-	if historyErr != nil {
-		logger.Printf("初始化历史记录失败: %v", historyErr)
-	}
-
-	tray, err := newTray(logger, func() {
-		select {
-		case refresh <- struct{}{}:
-		default:
-		}
-	}, func() {
-		if history == nil {
-			logger.Printf("历史记录不可用")
-			return
-		}
-		if err := history.openHistory(); err != nil {
-			logger.Printf("打开电量历史失败: %v", err)
-		}
-	}, func(state BatteryState) string {
-		if history == nil {
-			return "暂无估算"
-		}
-		return history.remainingText(state)
-	})
-	if err != nil {
-		logger.Fatal(err)
-	}
-	if historyErr != nil {
-		tray.setHistoryError(historyErr)
-	}
-
-	publish := func(state BatteryState) {
-		if history != nil {
-			if err := history.record(state); err != nil {
-				logger.Printf("记录电量历史失败: %v", err)
-				tray.setHistoryError(err)
-			} else {
-				tray.setHistoryError(nil)
-			}
-		}
-		tray.setState(state)
-	}
-	monitorDone := make(chan struct{})
-	go monitorLoop(stop, refresh, publish, logger, monitorDone)
-
-	tray.run(func() {
-		close(stop)
-		select {
-		case <-monitorDone:
-		case <-time.After(2 * time.Second):
-			logger.Printf("监控循环未在退出超时内结束")
-		}
-	})
-}
-
-const errorAlreadyExists = 183
-
-var createMutexW = kernel32DLL.NewProc("CreateMutexW")
-
-func acquireSingleInstance() (syscall.Handle, bool, error) {
-	name, err := syscall.UTF16PtrFromString("Local\\G3MBatteryTray")
-	if err != nil {
-		return 0, false, err
-	}
-
-	handle, _, callErr := createMutexW.Call(
-		0,
-		0,
-		uintptr(unsafe.Pointer(name)),
-	)
-	if handle == 0 {
-		return 0, false, fmt.Errorf("CreateMutexW: %w", callErr)
-	}
-	if callErr == syscall.Errno(errorAlreadyExists) {
-		closeHandle.Call(handle)
-		return 0, false, nil
-	}
-	return syscall.Handle(handle), true, nil
 }
 
 func monitorLoop(stop <-chan struct{}, refresh <-chan struct{}, publish func(BatteryState), logger *log.Logger, done chan<- struct{}) {
@@ -171,12 +75,9 @@ func pollAndPublish(publish func(BatteryState), logger *log.Logger) {
 
 		transport := transportForPID(candidate.ProductID)
 		state = BatteryState{
-			Percent:   percent,
-			RawFlag:   flag,
-			Transport: transport,
+			Percent: percent, RawFlag: flag, Transport: transport,
 			Charge:    decodeChargeState(percent, flag, transport),
-			ErrorKind: ErrorNone,
-			UpdatedAt: time.Now(),
+			ErrorKind: ErrorNone, UpdatedAt: time.Now(),
 		}
 		publish(state)
 		return

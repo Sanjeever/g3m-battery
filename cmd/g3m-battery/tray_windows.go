@@ -39,6 +39,7 @@ const (
 	wmNull         = 0x0000
 	wmTrayIcon     = 0x8001
 	wmTrayUpdate   = 0x8002
+	wmTrayStop     = 0x8003
 	wmContextMenu  = 0x007B
 	wmDeviceChange = 0x0219
 	wmLButtonUp    = 0x0202
@@ -141,6 +142,7 @@ type trayApp struct {
 	deviceNotify syscall.Handle
 	onRefresh    func()
 	onHistory    func()
+	onQuit       func()
 	onRemaining  func(BatteryState) string
 
 	mu                 sync.Mutex
@@ -252,7 +254,6 @@ func (t *trayApp) run(beforeCleanup func()) {
 	t.mu.Lock()
 	t.stopping = true
 	t.mu.Unlock()
-	closeHistoryWindow()
 	t.unregisterDeviceNotifications()
 	t.removeIcon()
 	destroyWindow.Call(uintptr(t.hwnd))
@@ -384,6 +385,9 @@ func (t *trayApp) updateIcon(state BatteryState) {
 func windowProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uintptr {
 	if activeTray != nil {
 		switch message {
+		case wmTrayStop:
+			postQuitMessage.Call(0)
+			return 0
 		case wmTrayUpdate:
 			activeTray.applyPendingState()
 			return 0

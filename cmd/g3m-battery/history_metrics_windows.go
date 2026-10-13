@@ -211,21 +211,6 @@ func errorKindText(kind ErrorKind) string {
 	}
 }
 
-func historySampleText(sample historySample) string {
-	state := BatteryState{
-		Transport: sample.Transport,
-		Charge:    sample.Charge,
-	}
-	return fmt.Sprintf("%d%% · %s · %s", sample.Percent, state.transportText(), state.chargeText())
-}
-
-func historyTime(unix int64) string {
-	if unix == 0 {
-		return "-"
-	}
-	return time.Unix(unix, 0).In(time.Local).Format("2006-01-02 15:04")
-}
-
 func formatHistoryDuration(duration time.Duration) string {
 	if duration < time.Minute {
 		return "不到 1 分钟"

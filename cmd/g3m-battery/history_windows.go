@@ -283,10 +283,6 @@ func remainingTextFor(data historyData, state BatteryState, now time.Time) strin
 	return "约 " + formatHistoryDuration(remaining)
 }
 
-func (h *historyStore) openHistory() error {
-	return showHistoryWindow(h)
-}
-
 func trimHistory(data *historyData, now time.Time) bool {
 	cutoff := now.Add(-historyRetention).Unix()
 	changed := false

@@ -21,6 +21,9 @@ func TestHistoryViewUsesLiveStateAndSplitsSession(t *testing.T) {
 	if len(view.Segments) != 2 {
 		t.Fatalf("session gap was connected: %+v", view.Segments)
 	}
+	if view.Segments[1][len(view.Segments[1])-1].At != now.Unix() || len(data.Samples) != 2 {
+		t.Fatal("live chart point was not appended separately from persisted history")
+	}
 	if view.Remaining != "暂无估算" {
 		t.Fatalf("short session produced an estimate: %s", view.Remaining)
 	}

@@ -64,7 +64,7 @@ func buildBatteryIcon(state BatteryState) (syscall.Handle, error) {
 		},
 	}
 
-	var bits uintptr
+	var bits unsafe.Pointer
 	colorBitmap, _, callErr := createDIBSection.Call(
 		0,
 		uintptr(unsafe.Pointer(&info)),
@@ -73,7 +73,7 @@ func buildBatteryIcon(state BatteryState) (syscall.Handle, error) {
 		0,
 		0,
 	)
-	if colorBitmap == 0 || bits == 0 {
+	if colorBitmap == 0 || bits == nil {
 		return 0, fmt.Errorf("CreateDIBSection: %w", callErr)
 	}
 	colorHandle := syscall.Handle(colorBitmap)
@@ -85,7 +85,7 @@ func buildBatteryIcon(state BatteryState) (syscall.Handle, error) {
 	}
 	maskHandle := syscall.Handle(maskBitmap)
 
-	pixels := unsafe.Slice((*uint32)(unsafe.Pointer(bits)), size*size)
+	pixels := unsafe.Slice((*uint32)(bits), size*size)
 	drawBatteryIcon(pixels, size, state)
 
 	icon := iconInfo{
