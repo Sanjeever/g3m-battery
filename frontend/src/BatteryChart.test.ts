@@ -1,12 +1,20 @@
-import {describe, expect, it} from 'vitest';
-import {pointAt} from './BatteryChart';
-import type {HistoryView} from './api';
+import { describe, expect, it } from 'vitest';
+import { pointAt } from './BatteryChart';
+import type { HistoryView } from './api';
 
 describe('chart hover', () => {
-  const view = {segments: [
-    [{at: 100, percent: 80}, {at: 200, percent: 79}],
-    [{at: 500, percent: 70}, {at: 600, percent: 69}],
-  ]} as HistoryView;
+  const view = {
+    segments: [
+      [
+        { at: 100, percent: 80 },
+        { at: 200, percent: 79 },
+      ],
+      [
+        { at: 500, percent: 70 },
+        { at: 600, percent: 69 },
+      ],
+    ],
+  } as HistoryView;
 
   it('shows no record inside an unobserved interval', () => {
     expect(pointAt(view, 350)).toBeUndefined();

@@ -43,14 +43,26 @@ export interface HistoryView {
 
 declare global {
   interface Window {
-    go: {main: {App: {GetHistory(hours: number): Promise<HistoryView>; RefreshBattery(): Promise<void>}}};
-    runtime: {EventsOn(name: string, callback: (...args: any[]) => void): () => void};
+    go: {
+      main: {
+        App: { GetHistory(hours: number): Promise<HistoryView>; RefreshBattery(): Promise<void> };
+      };
+    };
+    runtime: { EventsOn(name: string, callback: (...args: any[]) => void): () => void };
   }
 }
 
-export function backend() {return window.go.main.App}
+export function backend() {
+  return window.go.main.App;
+}
 export function dateTime(at: number) {
-  return new Date(at * 1000).toLocaleString('zh-CN', {month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false});
+  return new Date(at * 1000).toLocaleString('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 }
 export function duration(from: number, to: number) {
   const minutes = Math.floor((to - from) / 60);
