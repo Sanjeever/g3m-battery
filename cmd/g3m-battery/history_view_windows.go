@@ -18,10 +18,12 @@ type HistoryBand struct {
 }
 
 type HistoryEvent struct {
-	Kind      string `json:"kind"`
-	StartedAt int64  `json:"started_at"`
-	EndedAt   int64  `json:"ended_at"`
-	Message   string `json:"message"`
+	StartPercent int    `json:"start_percent"`
+	EndPercent   int    `json:"end_percent"`
+	Kind         string `json:"kind"`
+	StartedAt    int64  `json:"started_at"`
+	EndedAt      int64  `json:"ended_at"`
+	Message      string `json:"message"`
 }
 
 type HistoryCurrent struct {

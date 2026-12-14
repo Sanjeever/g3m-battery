@@ -73,26 +73,32 @@ func decodeChargeState(percent int, flag byte, transport Transport) ChargeState 
 }
 
 func (s BatteryState) transportText() string {
+	return tr(s.transportKey())
+}
+func (s BatteryState) transportKey() string {
 	switch s.Transport {
 	case TransportWired:
-		return tr("wired")
+		return "wired"
 	case TransportReceiver:
-		return tr("receiver")
+		return "receiver"
 	default:
-		return tr("unknownTransport")
+		return "unknownTransport"
 	}
 }
 
 func (s BatteryState) chargeText() string {
+	return tr(s.chargeKey())
+}
+func (s BatteryState) chargeKey() string {
 	switch s.Charge {
 	case ChargeCharging:
-		return tr("charging")
+		return "charging"
 	case ChargeFull:
-		return tr("full")
+		return "full"
 	case ChargeNormal:
-		return tr("normal")
+		return "normal"
 	default:
-		return tr("unknownCharge")
+		return "unknownCharge"
 	}
 }
 

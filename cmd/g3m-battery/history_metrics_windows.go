@@ -199,15 +199,19 @@ func historyIncidentBetween(incidents []historyIncident, start, end int64) bool 
 }
 
 func errorKindText(kind ErrorKind) string {
+	return tr(errorKey(kind))
+}
+
+func errorKey(kind ErrorKind) string {
 	switch kind {
 	case ErrorNoDevice:
-		return tr("disconnected")
+		return "disconnected"
 	case ErrorEnumerate:
-		return tr("enumerate")
+		return "enumerate"
 	case ErrorRead:
-		return tr("read")
+		return "read"
 	default:
-		return tr("unknownError")
+		return "unknownError"
 	}
 }
 
