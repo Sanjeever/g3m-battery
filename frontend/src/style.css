@@ -42,6 +42,7 @@
   --active: #307ed5;
   --charge: #15976b;
   --gap: #c7c7c7;
+  --other: #888888;
   --incident: #d98419;
   --hatch: #ededed;
   --pad: clamp(16px, 2.4vw, 30px);
@@ -223,11 +224,17 @@ header .nav[data-slot] {
   padding: 0;
   gap: 0;
 }
+.nav {
+  --tab-size: 80px;
+}
+html:lang(en) .nav {
+  --tab-size: 110px;
+}
 .nav [data-slot='tabs-trigger'] {
   font-size: 13px;
   font-weight: 450;
   flex: none;
-  width: 80px;
+  width: var(--tab-size);
   height: 32px;
   color: var(--muted);
   border: 0;
@@ -256,18 +263,19 @@ header .nav[data-slot] {
 .nav i {
   height: 2px;
   background: var(--foreground);
-  width: 62px;
+  width: calc(var(--tab-size) - 18px);
   left: 9px;
   bottom: -1px;
 }
 .nav .second {
-  transform: translateX(80px);
+  transform: translateX(var(--tab-size));
 }
 .tools {
   margin-left: auto;
-  gap: 16px;
+  gap: 4px;
 }
 .tools > span {
+  margin-right: 8px;
   font-size: 12px;
   color: var(--muted);
   padding-right: 18px;
@@ -681,11 +689,6 @@ h1 {
   .gauge i {
     width: 2px;
   }
-  .breakdown > div {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
-  }
   .number {
     gap: 4px;
   }
@@ -698,7 +701,7 @@ h1 {
     --inset: 15px;
     --pad: 14px;
   }
-  .tools > span,
+  .brand,
   .gauge {
     display: none;
   }
@@ -763,23 +766,12 @@ h1 {
     width: 60px;
     height: 30px;
   }
-  .brand {
-    font-size: 14px;
-  }
   header {
     gap: 8px;
   }
   .nav [data-slot='tabs-trigger'] {
     font-size: 12px;
-    width: 66px;
     padding: 0;
-  }
-  .nav i {
-    left: 6px;
-    width: 54px;
-  }
-  .nav .second {
-    transform: translateX(66px);
   }
   .breakdown {
     display: grid;
@@ -911,15 +903,6 @@ h1 {
     margin-bottom: 7px;
   }
 }
-:root {
-  --other: #888888;
-}
-.tools {
-  gap: 4px;
-}
-.tools > span {
-  margin-right: 8px;
-}
 .issue {
   display: flex;
   align-items: center;
@@ -952,21 +935,6 @@ h1 {
 .gauge.charging .filled {
   background: var(--charge);
 }
-.nav {
-  --tab-size: 80px;
-}
-html:lang(en) .nav {
-  --tab-size: 110px;
-}
-.nav [data-slot='tabs-trigger'] {
-  width: var(--tab-size);
-}
-.nav i {
-  width: calc(var(--tab-size) - 18px);
-}
-.nav .second {
-  transform: translateX(var(--tab-size));
-}
 .row.entry span:first-child svg {
   flex: none;
 }
@@ -992,7 +960,7 @@ html:lang(en) .nav {
   overflow: hidden;
   white-space: nowrap;
 }
-@media (max-width: 1050px) {
+@media (max-width: 930px) {
   .breakdown > div {
     flex-direction: column;
     align-items: flex-start;
@@ -1024,9 +992,6 @@ html:lang(en) .nav {
   .row {
     grid-template-columns: 1.25fr 1fr 1fr 14px;
   }
-  .brand {
-    display: none;
-  }
 }
 @media (max-width: 620px) {
   .nav {
@@ -1035,14 +1000,30 @@ html:lang(en) .nav {
   html:lang(en) .nav {
     --tab-size: 91px;
   }
-  .nav i {
-    left: 9px;
-  }
   .breakdown:has(> div:nth-child(5)) {
     grid-template-columns: repeat(3, 1fr);
   }
   .tools {
     gap: 0;
+  }
+}
+@media (max-width: 420px) {
+  header {
+    height: 84px;
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  header .nav[data-slot] {
+    order: 1;
+    height: 44px;
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  .tools {
+    margin-left: 0;
+  }
+  .window-controls {
+    margin-left: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {

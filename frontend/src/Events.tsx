@@ -53,7 +53,9 @@ export default function Events({
   const [count, setCount] = useState(6);
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
-      setCount(Math.max(1, Math.floor((entry.contentRect.height - 156) / 53)));
+      // 预留标题、列头和分页栏，避免窗口缩小时截断最后一行。
+      const reserved = 62 + 38 + 56;
+      setCount(Math.max(1, Math.floor((entry.contentRect.height - reserved) / 53)));
     });
     observer.observe(box.current!);
     return () => observer.disconnect();

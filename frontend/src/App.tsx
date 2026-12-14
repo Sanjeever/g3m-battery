@@ -107,10 +107,9 @@ export default function App() {
                     <i />
                     {t(`backend:${current.transport}`)}
                     <span>·</span>
-                    {t(`backend:${current.charge}`)}
-                    {view?.current_charging != null && (
-                      <span>{duration(view.current_charging)}</span>
-                    )}
+                    {view?.current_charging != null
+                      ? t('currentCharge', { time: duration(view.current_charging) })
+                      : t(`backend:${current.charge}`)}
                   </>
                 ) : (
                   !issue && t('loading')
