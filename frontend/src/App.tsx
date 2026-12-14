@@ -16,6 +16,7 @@ import {
 import { Tools, useAppearance } from './Preferences';
 import Summary from './Summary';
 import Events from './Events';
+import { TitleBar } from './TitleBar';
 import BatteryChart from './BatteryChart';
 
 export default function App() {
@@ -77,7 +78,7 @@ export default function App() {
           setSelected(undefined);
         }}
       >
-        <header>
+        <TitleBar onError={setDetail}>
           <div className="brand">G3M Battery</div>
           <TabsList variant="line" className="nav" aria-label={t('navigation')}>
             <TabsTrigger value="summary">{t('overview')}</TabsTrigger>
@@ -89,7 +90,7 @@ export default function App() {
             updatedAt={current?.updated_at ? dateTime(current.updated_at, 'time') : ''}
             onError={setDetail}
           />
-        </header>
+        </TitleBar>
         <main>
           <div className="device-row">
             <div className="device">

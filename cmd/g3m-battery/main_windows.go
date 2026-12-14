@@ -19,6 +19,7 @@ func main() {
 	app := newApp()
 	if err := wails.Run(&options.App{
 		Title: windowTitle(), Width: 1000, Height: 720, MinWidth: 760, MinHeight: 560,
+		Frameless:          true,
 		StartHidden:        true,
 		AssetServer:        &assetserver.Options{Assets: frontend.Assets},
 		Windows:            &windows.Options{Theme: windows.SystemDefault, WebviewUserDataPath: app.webviewPath},

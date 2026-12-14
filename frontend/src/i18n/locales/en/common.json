@@ -1,5 +1,10 @@
 {
   "close": "Close",
+  "windowControls": "Window controls",
+  "minimize": "Minimize",
+  "maximize": "Maximize",
+  "restore": "Restore",
+  "closeWindow": "Close window",
   "overview": "Overview",
   "events": "Device events",
   "navigation": "Views",

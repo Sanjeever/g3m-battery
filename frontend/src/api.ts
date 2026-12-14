@@ -62,7 +62,13 @@ declare global {
         };
       };
     };
-    runtime: { EventsOn(name: string, callback: (...args: any[]) => void): () => void };
+    runtime: {
+      EventsOn(name: string, callback: (...args: any[]) => void): () => void;
+      WindowMinimise(): void;
+      WindowToggleMaximise(): void;
+      WindowIsMaximised(): Promise<boolean>;
+      Quit(): void;
+    };
   }
 }
 export function backend() {

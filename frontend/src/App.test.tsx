@@ -65,6 +65,10 @@ beforeEach(() => {
     },
   };
   window.runtime = {
+    WindowIsMaximised: vi.fn(async () => false),
+    WindowToggleMaximise: vi.fn(),
+    WindowMinimise: vi.fn(),
+    Quit: vi.fn(),
     EventsOn: (name, callback) => {
       callbacks.set(name, callback);
       return () => {
@@ -96,6 +100,23 @@ afterEach(() => {
 });
 
 describe('history window', () => {
+  it('keeps title bar gestures separate from navigation and window buttons', async () => {
+    render(<App />);
+    const maximize = await screen.findByRole('button', { name: '最大化' });
+    fireEvent.doubleClick(screen.getByRole('tab', { name: '电量概览' }));
+    fireEvent.doubleClick(screen.getByRole('button', { name: '立即刷新' }));
+    expect(window.runtime.WindowToggleMaximise).not.toHaveBeenCalled();
+    fireEvent.doubleClick(screen.getByText('G3M Battery'));
+    fireEvent.click(maximize);
+    expect(window.runtime.WindowToggleMaximise).toHaveBeenCalledTimes(2);
+    vi.mocked(window.runtime.WindowIsMaximised).mockResolvedValue(true);
+    fireEvent.resize(window);
+    await screen.findByRole('button', { name: '还原' });
+    fireEvent.click(screen.getByRole('button', { name: '最小化' }));
+    fireEvent.click(screen.getByRole('button', { name: '关闭窗口' }));
+    expect(window.runtime.WindowMinimise).toHaveBeenCalledOnce();
+    expect(window.runtime.Quit).toHaveBeenCalledOnce();
+  });
   it('switches the rendered status and title only after saving a language', async () => {
     const save = vi.fn(window.go.main.App.SetLanguage);
     window.go.main.App.SetLanguage = save;

@@ -167,9 +167,11 @@ header,
   align-items: center;
 }
 header {
+  --wails-draggable: drag;
+  user-select: none;
   height: 52px;
   flex: none;
-  padding: 0 var(--pad);
+  padding: 0 0 0 var(--pad);
   border-bottom: 1px solid var(--border);
   gap: 28px;
 }
@@ -178,6 +180,42 @@ header {
   font-weight: 650;
   letter-spacing: -0.045em;
   white-space: nowrap;
+}
+.nav,
+.tools,
+.window-controls {
+  --wails-draggable: no-drag;
+}
+.window-controls {
+  display: flex;
+  align-self: flex-start;
+}
+.window-controls button {
+  width: 44px;
+  height: 36px;
+  border-radius: 0;
+  padding: 0;
+}
+.window-controls button svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  stroke-width: 1;
+  fill: none;
+}
+.window-controls .window-close:hover {
+  color: white;
+  background: #c50000;
+}
+@media (max-width: 950px) {
+  header {
+    gap: 16px;
+  }
+}
+@media (max-width: 620px) {
+  .window-controls button {
+    width: 32px;
+  }
 }
 header .nav[data-slot] {
   height: 100%;

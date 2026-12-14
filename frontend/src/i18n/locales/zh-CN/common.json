@@ -1,5 +1,10 @@
 {
   "close": "关闭",
+  "windowControls": "窗口控制",
+  "minimize": "最小化",
+  "maximize": "最大化",
+  "restore": "还原",
+  "closeWindow": "关闭窗口",
   "overview": "电量概览",
   "events": "设备事件",
   "navigation": "页面",
