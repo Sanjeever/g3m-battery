@@ -24,8 +24,8 @@ func TestHistoryViewUsesLiveStateAndSplitsSession(t *testing.T) {
 	if view.Segments[1][len(view.Segments[1])-1].At != now.Unix() || len(data.Samples) != 2 {
 		t.Fatal("live chart point was not appended separately from persisted history")
 	}
-	if view.Remaining != "暂无估算" {
-		t.Fatalf("short session produced an estimate: %s", view.Remaining)
+	if view.Remaining != nil || view.RemainingReason != "reasonDrop" {
+		t.Fatalf("unexpected estimate: %+v", view)
 	}
 }
 
@@ -38,7 +38,7 @@ func TestHistoryViewFiltersOverlappingEventsAndClipsBands(t *testing.T) {
 		{Kind: ErrorNoDevice, StartedAt: now.Unix() - 20},
 	}}
 	view := buildHistoryView(data, BatteryState{Percent: -1, ErrorKind: ErrorNoDevice, Error: "未连接", UpdatedAt: now}, "保存失败", 24, now)
-	if len(view.Events) != 2 || view.Events[0].Kind != "设备断连" {
+	if len(view.Events) != 2 || view.Events[0].Kind != "disconnected" {
 		t.Fatalf("unexpected events: %+v", view.Events)
 	}
 	for _, band := range view.Bands {
@@ -46,7 +46,7 @@ func TestHistoryViewFiltersOverlappingEventsAndClipsBands(t *testing.T) {
 			t.Fatalf("band exceeds selected range: %+v", band)
 		}
 	}
-	if view.Current.Percent != -1 || view.Current.Error != "设备断连" || view.HistoryError != "保存失败" {
+	if view.Current.Percent != -1 || view.Current.Error != "disconnected" || view.HistoryError != "保存失败" {
 		t.Fatalf("errors were hidden: %+v", view)
 	}
 }
@@ -59,11 +59,11 @@ func TestHistoryViewSharesTrayEstimate(t *testing.T) {
 	}}
 	state := BatteryState{Percent: 84, Charge: ChargeNormal, Transport: TransportWired, UpdatedAt: now}
 	view := buildHistoryView(data, state, "", 24, now)
-	if view.Remaining == "暂无估算" || view.Remaining != remainingTextFor(data, state, now) {
-		t.Fatalf("estimate differs from tray: %s", view.Remaining)
+	if view.Remaining == nil || *view.Remaining != 7*3600 || remainingTextFor(data, state, now) != "约 7 小时" {
+		t.Fatalf("estimate differs from tray: %v", view.Remaining)
 	}
 	state.Percent = 83
-	if got := buildHistoryView(data, state, "", 24, now).Remaining; got != "暂无估算" {
-		t.Fatalf("stale sample produced an estimate: %s", got)
+	if got := buildHistoryView(data, state, "", 24, now).Remaining; got != nil {
+		t.Fatalf("stale sample produced an estimate: %v", got)
 	}
 }

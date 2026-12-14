@@ -18,8 +18,6 @@ type historyMetrics struct {
 	hasLastCharging    bool
 	lastDischarge      time.Duration
 	hasLastDischarge   bool
-	remaining          time.Duration
-	hasRemaining       bool
 }
 
 func buildHistoryMetrics(data historyData, now time.Time) historyMetrics {
@@ -39,12 +37,8 @@ func buildHistoryMetrics(data historyData, now time.Time) historyMetrics {
 	metrics.lastCharging, metrics.hasLastCharging,
 		metrics.currentCharging, metrics.hasCurrentCharging = calculateChargingDurations(data, now)
 	metrics.lastDischarge, metrics.hasLastDischarge = calculateDischargeDuration(data)
-	if !metrics.hasActiveIncident {
-		metrics.remaining, metrics.hasRemaining = estimateRemaining(data, now)
-	}
 	if metrics.hasActiveIncident {
 		metrics.hasCurrentCharging = false
-		metrics.hasRemaining = false
 	}
 	return metrics
 }

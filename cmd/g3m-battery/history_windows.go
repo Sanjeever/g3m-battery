@@ -259,28 +259,25 @@ func (h *historyStore) remainingText(state BatteryState) string {
 }
 
 func remainingTextFor(data historyData, state BatteryState, now time.Time) string {
-	if state.Error != "" || state.Percent < 0 || state.Charge != ChargeNormal {
-		return tr("noEstimate")
-	}
-
-	if len(data.Samples) == 0 {
-		return tr("noEstimate")
-	}
-	last := data.Samples[len(data.Samples)-1]
-	if data.sessionStartedAt != 0 && last.At < data.sessionStartedAt {
-		return tr("noEstimate")
-	}
-	if last.Percent != state.Percent ||
-		last.Transport != state.Transport ||
-		last.Charge != state.Charge {
-		return tr("noEstimate")
-	}
-
-	remaining, ok := estimateRemaining(data, now)
+	remaining, ok := remainingFor(data, state, now)
 	if !ok {
 		return tr("noEstimate")
 	}
 	return fmt.Sprintf(tr("approximate"), formatHistoryDuration(remaining))
+}
+
+func remainingFor(data historyData, state BatteryState, now time.Time) (time.Duration, bool) {
+	if state.Error != "" || state.Percent < 0 || state.Charge != ChargeNormal || len(data.Samples) == 0 {
+		return 0, false
+	}
+	if n := len(data.Incidents); n > 0 && data.Incidents[n-1].EndedAt == 0 {
+		return 0, false
+	}
+	last := data.Samples[len(data.Samples)-1]
+	if last.Percent != state.Percent || last.Transport != state.Transport || last.Charge != state.Charge {
+		return 0, false
+	}
+	return estimateRemaining(data, now)
 }
 
 func trimHistory(data *historyData, now time.Time) bool {

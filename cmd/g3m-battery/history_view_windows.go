@@ -43,47 +43,54 @@ type HistoryView struct {
 	Segments        [][]HistoryPoint `json:"segments"`
 	Bands           []HistoryBand    `json:"bands"`
 	Events          []HistoryEvent   `json:"events"`
-	Remaining       string           `json:"remaining"`
+	Remaining       *int64           `json:"remaining"`
 	RemainingReason string           `json:"remaining_reason"`
-	CurrentCharging string           `json:"current_charging"`
-	LastCharging    string           `json:"last_charging"`
-	LastDischarge   string           `json:"last_discharge"`
+	CurrentCharging *int64           `json:"current_charging"`
+	LastCharging    *int64           `json:"last_charging"`
+	LastDischarge   *int64           `json:"last_discharge"`
 	HistoryError    string           `json:"history_error"`
 }
 
 func historyPoint(sample historySample) HistoryPoint {
 	state := BatteryState{Transport: sample.Transport, Charge: sample.Charge}
-	return HistoryPoint{At: sample.At, Percent: sample.Percent, Transport: state.transportText(), Charge: state.chargeText()}
+	return HistoryPoint{At: sample.At, Percent: sample.Percent, Transport: state.transportKey(), Charge: state.chargeKey()}
+}
+
+func seconds(d time.Duration) *int64 {
+	value := int64(d / time.Second)
+	return &value
 }
 
 func buildHistoryView(data historyData, state BatteryState, historyError string, hours int, now time.Time) HistoryView {
 	metrics := buildHistoryMetrics(data, now)
 	view := HistoryView{
 		From: now.Add(-time.Duration(hours) * time.Hour).Unix(), To: now.Unix(),
-		Current:  HistoryCurrent{Percent: state.Percent, Transport: state.transportText(), Charge: state.chargeText(), Detail: state.Error},
+		Current:  HistoryCurrent{Percent: state.Percent, Transport: state.transportKey(), Charge: state.chargeKey(), Detail: state.Error},
 		Segments: make([][]HistoryPoint, 0), Bands: make([]HistoryBand, 0), Events: make([]HistoryEvent, 0),
-		Remaining: remainingTextFor(data, state, now), LastCharging: "暂无记录", LastDischarge: "暂无记录", HistoryError: historyError,
+		HistoryError: historyError,
 	}
 	if !state.UpdatedAt.IsZero() {
 		view.Current.UpdatedAt = state.UpdatedAt.Unix()
 	}
 	if state.Error != "" {
-		view.Current.Error = errorKindText(state.ErrorKind)
+		view.Current.Error = errorKey(state.ErrorKind)
 	}
 	if metrics.hasLastSample {
 		point := historyPoint(metrics.lastSample)
 		view.Current.LastValid = &point
 	}
 	if metrics.hasCurrentCharging && state.Error == "" && state.Charge == ChargeCharging {
-		view.CurrentCharging = formatHistoryDuration(metrics.currentCharging)
+		view.CurrentCharging = seconds(metrics.currentCharging)
 	}
 	if metrics.hasLastCharging {
-		view.LastCharging = formatHistoryDuration(metrics.lastCharging)
+		view.LastCharging = seconds(metrics.lastCharging)
 	}
 	if metrics.hasLastDischarge {
-		view.LastDischarge = formatHistoryDuration(metrics.lastDischarge)
+		view.LastDischarge = seconds(metrics.lastDischarge)
 	}
-	if view.Remaining == "暂无估算" {
+	if remaining, ok := remainingFor(data, state, now); ok {
+		view.Remaining = seconds(remaining)
+	} else {
 		view.RemainingReason = historyEstimateHint(data, metrics, now)
 	}
 	chartData := data
@@ -100,57 +107,26 @@ func buildHistoryView(data historyData, state BatteryState, historyError string,
 		}
 		view.Segments = append(view.Segments, segment)
 	}
-	addBand := func(from, to int64, kind string) {
-		from, to = max(from, view.From), min(to, view.To)
-		if to > from {
-			view.Bands = append(view.Bands, HistoryBand{From: from, To: to, Kind: kind})
-		}
-	}
-	for index := 1; index < len(chartData.Samples); index++ {
-		before, after := chartData.Samples[index-1], chartData.Samples[index]
-		if !historySamplesContinuous(chartData, before, after) {
-			addBand(before.At, after.At, "gap")
-		} else if before.Charge == ChargeCharging {
-			addBand(before.At, after.At, "charging")
-		}
-	}
-	if len(chartData.Samples) == 0 {
-		addBand(view.From, view.To, "gap")
-	} else {
-		addBand(view.From, chartData.Samples[0].At, "gap")
-		addBand(chartData.Samples[len(chartData.Samples)-1].At, view.To, "gap")
-	}
-	for index := len(data.Incidents) - 1; index >= 0; index-- {
-		incident := data.Incidents[index]
-		end := incident.EndedAt
-		if end == 0 {
-			end = view.To
-		}
-		if incident.StartedAt > view.To || end < view.From {
-			continue
-		}
-		view.Events = append(view.Events, HistoryEvent{Kind: errorKindText(incident.Kind), StartedAt: incident.StartedAt, EndedAt: incident.EndedAt, Message: incident.Message})
-		addBand(incident.StartedAt, end, "incident")
-	}
+	view.timeline(chartData)
 	return view
 }
 
 func historyEstimateHint(data historyData, metrics historyMetrics, now time.Time) string {
 	if metrics.hasActiveIncident {
-		return "当前存在读取异常，暂不估算"
+		return "reasonIncident"
 	}
 	if len(data.Samples) < 2 {
-		return "需要至少两次连续有效采样"
+		return "reasonSamples"
 	}
 	last := data.Samples[len(data.Samples)-1]
 	if data.sessionStartedAt != 0 && last.At < data.sessionStartedAt {
-		return "等待本次启动后的有效采样"
+		return "reasonSession"
 	}
 	if last.Charge != ChargeNormal {
-		return "充电或状态变化时不估算"
+		return "reasonState"
 	}
 	if now.Unix()-last.At > int64(historyMaxSampleGap/time.Second) {
-		return "最近采样已超过 10 分钟"
+		return "reasonStale"
 	}
-	return "需要连续 30 分钟且下降至少 2%"
+	return "reasonDrop"
 }
