@@ -195,8 +195,8 @@ func newTray(logger *log.Logger, onRefresh, onHistory func(), onRemaining func(B
 		onRefresh:      onRefresh,
 		onHistory:      onHistory,
 		onRemaining:    onRemaining,
-		current:        BatteryState{Percent: -1, Error: "未连接"},
-		pending:        BatteryState{Percent: -1, Error: "未连接"},
+		current:        BatteryState{Percent: -1, ErrorKind: ErrorNoDevice, Error: tr("disconnected")},
+		pending:        BatteryState{Percent: -1, ErrorKind: ErrorNoDevice, Error: tr("disconnected")},
 		startupError:   errorText(startupErr),
 		startupEnabled: startupEnabled,
 	}

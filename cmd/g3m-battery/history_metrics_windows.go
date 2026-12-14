@@ -201,27 +201,27 @@ func historyIncidentBetween(incidents []historyIncident, start, end int64) bool 
 func errorKindText(kind ErrorKind) string {
 	switch kind {
 	case ErrorNoDevice:
-		return "设备断连"
+		return tr("disconnected")
 	case ErrorEnumerate:
-		return "设备枚举失败"
+		return tr("enumerate")
 	case ErrorRead:
-		return "读取失败"
+		return tr("read")
 	default:
-		return "未知错误"
+		return tr("unknownError")
 	}
 }
 
 func formatHistoryDuration(duration time.Duration) string {
 	if duration < time.Minute {
-		return "不到 1 分钟"
+		return tr("short")
 	}
 	hours := int(duration / time.Hour)
 	minutes := int(duration % time.Hour / time.Minute)
 	if hours == 0 {
-		return fmt.Sprintf("%d 分钟", minutes)
+		return fmt.Sprintf(tr("minutes"), minutes)
 	}
 	if minutes == 0 {
-		return fmt.Sprintf("%d 小时", hours)
+		return fmt.Sprintf(tr("hours"), hours)
 	}
-	return fmt.Sprintf("%d 小时 %d 分钟", hours, minutes)
+	return fmt.Sprintf(tr("hoursMinutes"), hours, minutes)
 }

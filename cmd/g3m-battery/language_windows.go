@@ -69,10 +69,7 @@ func readLanguage() (Language, error) {
 }
 
 func windowTitle() string {
-	if english.Load() {
-		return "G3M Pro Battery History"
-	}
-	return "G3M Pro 电量历史"
+	return tr("title")
 }
 
 func (a *App) GetLanguage() Language {

@@ -2,7 +2,42 @@
 
 package main
 
-import "testing"
+import (
+	"regexp"
+	"slices"
+	"testing"
+	"time"
+)
+
+func TestDesktopMessages(t *testing.T) {
+	if len(enMessages) != len(zhMessages) {
+		t.Fatal("locale key sets differ")
+	}
+	format := regexp.MustCompile(`% ?[a-zA-Z%]`)
+	for key, en := range enMessages {
+		zh := zhMessages[key]
+		if zh == "" || en == "" || !slices.Equal(format.FindAllString(en, -1), format.FindAllString(zh, -1)) {
+			t.Errorf("inconsistent message %q: %q / %q", key, en, zh)
+		}
+	}
+	english.Store(true)
+	defer english.Store(false)
+	state := BatteryState{Percent: 52, Transport: TransportReceiver, Charge: ChargeNormal}
+	if got := state.tooltip(); got != "G3M Pro · 52% · 2.4G receiver · Not charging" {
+		t.Fatal(got)
+	}
+	if got := state.menuLines(formatHistoryDuration(90 * time.Minute)); got[4] != "Estimated time left: 1 h 30 min" {
+		t.Fatal(got)
+	}
+	state.ErrorKind, state.Error = ErrorRead, "原始诊断"
+	if got := state.tooltip(); got != "G3M Pro · 52% · Battery read failed" {
+		t.Fatal(got)
+	}
+	english.Store(false)
+	if got := state.tooltip(); got != "G3M Pro · 52% · 读取失败" {
+		t.Fatal(got)
+	}
+}
 
 func TestLanguagePreference(t *testing.T) {
 	for _, tc := range []struct {

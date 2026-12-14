@@ -60,7 +60,7 @@ func pollAndPublish(publish func(BatteryState), logger *log.Logger) {
 	}
 	if len(candidates) == 0 {
 		state.ErrorKind = ErrorNoDevice
-		state.Error = "未找到 G3M PRO HID 厂商集合"
+		state.Error = tr("noDevice")
 		publish(state)
 		return
 	}
@@ -85,10 +85,10 @@ func pollAndPublish(publish func(BatteryState), logger *log.Logger) {
 
 	if lastErr != nil {
 		state.ErrorKind = ErrorRead
-		state.Error = "读取电量失败: " + lastErr.Error()
+		state.Error = tr("readError") + ": " + lastErr.Error()
 	} else {
 		state.ErrorKind = ErrorRead
-		state.Error = "读取电量失败"
+		state.Error = tr("readError")
 	}
 	publish(state)
 }

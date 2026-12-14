@@ -24,9 +24,9 @@ func (t *trayApp) updateLowBatteryNotification(state BatteryState) {
 
 	data := t.makeNotifyData(t.icon, state.tooltip())
 	data.UFlags |= nifInfo
-	title, _ := syscall.UTF16FromString("G3M Pro 电量低")
+	title, _ := syscall.UTF16FromString(tr("low"))
 	info, _ := syscall.UTF16FromString(fmt.Sprintf(
-		"当前电量：%d%%，连接：%s。请及时充电。",
+		tr("warning"),
 		state.Percent,
 		state.transportText(),
 	))

@@ -22,7 +22,7 @@ func readStartupEnabled() (bool, error) {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("打开开机启动注册表项: %w", err)
+		return false, fmt.Errorf(tr("openStartup"), err)
 	}
 	defer key.Close()
 
@@ -31,7 +31,7 @@ func readStartupEnabled() (bool, error) {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("读取开机启动注册表值: %w", err)
+		return false, fmt.Errorf(tr("readStartup"), err)
 	}
 	executable, err := currentExecutablePath()
 	if err != nil {
@@ -48,12 +48,12 @@ func enableStartup() error {
 
 	key, _, err := registry.CreateKey(registry.CURRENT_USER, startupKeyPath, registry.SET_VALUE)
 	if err != nil {
-		return fmt.Errorf("创建开机启动注册表项: %w", err)
+		return fmt.Errorf(tr("createStartup"), err)
 	}
 	defer key.Close()
 
 	if err := key.SetStringValue(startupValueName, `"`+executable+`"`); err != nil {
-		return fmt.Errorf("写入开机启动注册表值: %w", err)
+		return fmt.Errorf(tr("writeStartup"), err)
 	}
 	return nil
 }
@@ -61,11 +61,11 @@ func enableStartup() error {
 func currentExecutablePath() (string, error) {
 	executable, err := os.Executable()
 	if err != nil {
-		return "", fmt.Errorf("获取可执行文件路径: %w", err)
+		return "", fmt.Errorf(tr("path"), err)
 	}
 	executable, err = filepath.Abs(executable)
 	if err != nil {
-		return "", fmt.Errorf("规范化可执行文件路径: %w", err)
+		return "", fmt.Errorf(tr("normalize"), err)
 	}
 	return executable, nil
 }
@@ -84,7 +84,7 @@ func disableStartup() error {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("打开开机启动注册表项: %w", err)
+		return fmt.Errorf(tr("openStartup"), err)
 	}
 	defer key.Close()
 
@@ -93,7 +93,7 @@ func disableStartup() error {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("删除开机启动注册表值: %w", err)
+		return fmt.Errorf(tr("deleteStartup"), err)
 	}
 	return nil
 }

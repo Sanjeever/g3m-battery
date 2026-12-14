@@ -75,53 +75,53 @@ func decodeChargeState(percent int, flag byte, transport Transport) ChargeState 
 func (s BatteryState) transportText() string {
 	switch s.Transport {
 	case TransportWired:
-		return "有线"
+		return tr("wired")
 	case TransportReceiver:
-		return "2.4G 接收器"
+		return tr("receiver")
 	default:
-		return "未知连接"
+		return tr("unknownTransport")
 	}
 }
 
 func (s BatteryState) chargeText() string {
 	switch s.Charge {
 	case ChargeCharging:
-		return "正在充电"
+		return tr("charging")
 	case ChargeFull:
-		return "已充满"
+		return tr("full")
 	case ChargeNormal:
-		return "普通状态"
+		return tr("normal")
 	default:
-		return "状态未知"
+		return tr("unknownCharge")
 	}
 }
 
 func (s BatteryState) tooltip() string {
 	if s.Error != "" {
 		if s.Percent >= 0 {
-			return fmt.Sprintf("G3M Pro · %d%% · %s", s.Percent, s.Error)
+			return fmt.Sprintf("G3M Pro · %d%% · %s", s.Percent, errorKindText(s.ErrorKind))
 		}
-		return "G3M Pro · " + s.Error
+		return "G3M Pro · " + errorKindText(s.ErrorKind)
 	}
 	return fmt.Sprintf("G3M Pro · %d%% · %s · %s", s.Percent, s.transportText(), s.chargeText())
 }
 
 func (s BatteryState) menuLines(remainingText string) []string {
-	lines := []string{"版本：" + applicationVersion()}
+	lines := []string{fmt.Sprintf(tr("version"), applicationVersion())}
 	if s.Error != "" {
 		if s.Percent >= 0 {
 			return append(lines,
-				fmt.Sprintf("电量：%d%%", s.Percent),
-				"连接："+s.transportText(),
-				"状态："+s.Error,
+				fmt.Sprintf(tr("battery"), s.Percent),
+				fmt.Sprintf(tr("connection"), s.transportText()),
+				fmt.Sprintf(tr("status"), errorKindText(s.ErrorKind)),
 			)
 		}
-		return append(lines, "G3M Pro："+s.Error)
+		return append(lines, s.tooltip())
 	}
 	return append(lines,
-		fmt.Sprintf("电量：%d%%", s.Percent),
-		"连接："+s.transportText(),
-		"状态："+s.chargeText(),
-		"预计剩余使用时间："+remainingText,
+		fmt.Sprintf(tr("battery"), s.Percent),
+		fmt.Sprintf(tr("connection"), s.transportText()),
+		fmt.Sprintf(tr("status"), s.chargeText()),
+		fmt.Sprintf(tr("remaining"), remainingText),
 	)
 }

@@ -53,12 +53,12 @@ type historyStore struct {
 func newHistoryStore() (*historyStore, error) {
 	cacheDir, err := os.UserCacheDir()
 	if err != nil {
-		return nil, fmt.Errorf("获取用户缓存目录: %w", err)
+		return nil, fmt.Errorf(tr("cache"), err)
 	}
 
 	dataDir := filepath.Join(cacheDir, "G3M Battery")
 	if err := os.MkdirAll(dataDir, 0755); err != nil {
-		return nil, fmt.Errorf("创建历史记录目录: %w", err)
+		return nil, fmt.Errorf(tr("createHistory"), err)
 	}
 
 	store := &historyStore{
@@ -80,18 +80,18 @@ func (h *historyStore) load() error {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("读取历史记录: %w", err)
+		return fmt.Errorf(tr("readHistory"), err)
 	}
 
 	var data historyData
 	if err := json.Unmarshal(payload, &data); err != nil {
-		return fmt.Errorf("解析历史记录: %w", err)
+		return fmt.Errorf(tr("parseHistory"), err)
 	}
 	if data.Version == 0 {
 		data.Version = historyDataVersion
 	}
 	if data.Version != historyDataVersion {
-		return fmt.Errorf("历史记录版本不支持: %d", data.Version)
+		return fmt.Errorf(tr("versionError"), data.Version)
 	}
 	h.data = data
 	return nil
@@ -202,12 +202,12 @@ func (h *historyStore) closePreviousSessionIncidentsLocked(at time.Time) bool {
 func (h *historyStore) saveLocked() error {
 	payload, err := json.MarshalIndent(h.data, "", "  ")
 	if err != nil {
-		return fmt.Errorf("编码历史记录: %w", err)
+		return fmt.Errorf(tr("encodeHistory"), err)
 	}
 	payload = append(payload, '\n')
 	temporary, err := os.CreateTemp(filepath.Dir(h.path), ".history-*.tmp")
 	if err != nil {
-		return fmt.Errorf("创建历史记录临时文件: %w", err)
+		return fmt.Errorf(tr("temp"), err)
 	}
 	temporaryPath := temporary.Name()
 	closed := false
@@ -221,19 +221,19 @@ func (h *historyStore) saveLocked() error {
 	}()
 
 	if _, err := temporary.Write(payload); err != nil {
-		return fmt.Errorf("写入历史记录临时文件: %w", err)
+		return fmt.Errorf(tr("write"), err)
 	}
 	if err := temporary.Sync(); err != nil {
-		return fmt.Errorf("同步历史记录临时文件: %w", err)
+		return fmt.Errorf(tr("sync"), err)
 	}
 	if err := temporary.Close(); err != nil {
 		closed = true
-		return fmt.Errorf("关闭历史记录临时文件: %w", err)
+		return fmt.Errorf(tr("close"), err)
 	}
 	closed = true
 
 	if err := windows.Rename(temporaryPath, h.path); err != nil {
-		return fmt.Errorf("替换历史记录文件: %w", err)
+		return fmt.Errorf(tr("replace"), err)
 	}
 	temporaryPath = ""
 	h.dirty = false
@@ -260,27 +260,27 @@ func (h *historyStore) remainingText(state BatteryState) string {
 
 func remainingTextFor(data historyData, state BatteryState, now time.Time) string {
 	if state.Error != "" || state.Percent < 0 || state.Charge != ChargeNormal {
-		return "暂无估算"
+		return tr("noEstimate")
 	}
 
 	if len(data.Samples) == 0 {
-		return "暂无估算"
+		return tr("noEstimate")
 	}
 	last := data.Samples[len(data.Samples)-1]
 	if data.sessionStartedAt != 0 && last.At < data.sessionStartedAt {
-		return "暂无估算"
+		return tr("noEstimate")
 	}
 	if last.Percent != state.Percent ||
 		last.Transport != state.Transport ||
 		last.Charge != state.Charge {
-		return "暂无估算"
+		return tr("noEstimate")
 	}
 
 	remaining, ok := estimateRemaining(data, now)
 	if !ok {
-		return "暂无估算"
+		return tr("noEstimate")
 	}
-	return "约 " + formatHistoryDuration(remaining)
+	return fmt.Sprintf(tr("approximate"), formatHistoryDuration(remaining))
 }
 
 func trimHistory(data *historyData, now time.Time) bool {

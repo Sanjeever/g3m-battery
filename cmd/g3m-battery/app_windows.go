@@ -75,7 +75,7 @@ func (a *App) startup(ctx context.Context) {
 		defer close(a.trayDone)
 		tray, err := newTray(a.logger, a.RefreshBattery, func() { go a.showWindow() }, func(state BatteryState) string {
 			if a.history == nil {
-				return "暂无估算"
+				return tr("noEstimate")
 			}
 			return a.history.remainingText(state)
 		})
@@ -130,7 +130,7 @@ func (a *App) publish(state BatteryState) {
 func (a *App) GetHistory(hours int) (HistoryView, error) {
 	<-a.ready
 	if hours != 24 && hours != 168 {
-		return HistoryView{}, fmt.Errorf("不支持的历史范围: %d", hours)
+		return HistoryView{}, fmt.Errorf(tr("invalidRange"), hours)
 	}
 	if a.trayErr != nil {
 		return HistoryView{}, a.trayErr

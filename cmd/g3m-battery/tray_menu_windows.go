@@ -3,6 +3,7 @@
 package main
 
 import (
+	"fmt"
 	"syscall"
 	"unsafe"
 )
@@ -21,7 +22,7 @@ func (t *trayApp) showMenu() {
 	}
 	defer destroyMenu.Call(menu)
 
-	remainingText := "暂无估算"
+	remainingText := tr("noEstimate")
 	if t.onRemaining != nil {
 		remainingText = t.onRemaining(state)
 	}
@@ -34,27 +35,27 @@ func (t *trayApp) showMenu() {
 	if t.startupEnabled {
 		startupFlags |= mfChecked
 	}
-	startupTextValue := "开机启动"
+	startupTextValue := tr("startup")
 	if startupError != "" {
-		startupTextValue += "（状态不可用）"
-		errorText, _ := syscall.UTF16FromString("开机启动不可用：" + startupError)
+		startupTextValue += tr("unavailable")
+		errorText, _ := syscall.UTF16FromString(fmt.Sprintf(tr("startupError"), startupError))
 		appendMenuW.Call(menu, mfString|mfGrayed|mfDisabled, uintptr(menuRefresh+12), uintptr(unsafe.Pointer(&errorText[0])))
 	}
 	startupText, _ := syscall.UTF16FromString(startupTextValue)
 	appendMenuW.Call(menu, uintptr(startupFlags), menuStartup, uintptr(unsafe.Pointer(&startupText[0])))
-	refreshText, _ := syscall.UTF16FromString("立即刷新")
+	refreshText, _ := syscall.UTF16FromString(tr("refresh"))
 	appendMenuW.Call(menu, mfString, menuRefresh, uintptr(unsafe.Pointer(&refreshText[0])))
-	historyTextValue := "查看电量历史"
+	historyTextValue := tr("history")
 	historyFlags := uint32(mfString)
 	if historyError != "" {
-		historyTextValue = "查看电量历史（不可用）"
+		historyTextValue = tr("historyDisabled")
 		historyFlags |= mfGrayed | mfDisabled
-		text, _ := syscall.UTF16FromString("历史记录不可用：" + historyError)
+		text, _ := syscall.UTF16FromString(fmt.Sprintf(tr("historyError"), historyError))
 		appendMenuW.Call(menu, mfString|mfGrayed|mfDisabled, uintptr(menuRefresh+11), uintptr(unsafe.Pointer(&text[0])))
 	}
 	historyText, _ := syscall.UTF16FromString(historyTextValue)
 	appendMenuW.Call(menu, uintptr(historyFlags), menuHistory, uintptr(unsafe.Pointer(&historyText[0])))
-	exitText, _ := syscall.UTF16FromString("退出")
+	exitText, _ := syscall.UTF16FromString(tr("exit"))
 	appendMenuW.Call(menu, mfString, menuExit, uintptr(unsafe.Pointer(&exitText[0])))
 
 	var cursor point
