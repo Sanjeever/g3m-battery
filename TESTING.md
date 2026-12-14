@@ -1,37 +1,42 @@
-# G3M Battery 测试约定
+# Testing G3M Battery
 
-本文说明 G3M Battery 的自动化测试、Windows 构建检查和真实设备手工验收方式。项目只支持 Windows，因此带有 `//go:build windows` 的测试应在 Windows runner 或 Windows 开发机上执行。
+English · [简体中文](TESTING.zh-CN.md)
 
-## 自动检查
+## Automated checks
 
-在项目根目录执行：
+Run the Windows-specific tests on a Windows workstation or runner. From the repository root, run the following commands.
 
 ```text
-pnpm --dir frontend install --frozen-lockfile
-pnpm --dir frontend build
-pnpm --dir frontend test
-gofmt -l cmd/g3m-battery frontend/assets.go
+pnpm install:frontend
+pnpm verify
 git diff --check
-go test ./...
-go vet ./...
 ```
 
-自动化测试覆盖不依赖真实设备的协议解析、状态映射、历史采样、异常事件、会话边界和续航估算。HID 枚举、Win32 托盘窗口和真实设备响应不在单元测试中伪造，应通过 Windows 手工验收确认。
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Build the frontend and run the Windows tray app |
+| `pnpm dev:frontend` | Start Vite. A standalone browser has no Wails device bindings. |
+| `pnpm fmt` / `pnpm fmt:check` | Format files or check formatting with Oxfmt and gofmt |
+| `pnpm typecheck` | Check TypeScript types |
+| `pnpm lint` | Run Oxlint, build the frontend and run go vet |
+| `pnpm test` | Run frontend tests, build the frontend and run Go tests |
+| `pnpm verify` | Run formatting, lint, tests and the frontend build in CI order |
 
-前端测试在 Wails 绑定边界使用 mock，覆盖时间范围切换、异步请求顺序、窗口隐藏与显示、事件选择和错误重试。图表测试检查未观测区间的悬停行为。首次运行 Go 测试前必须构建前端，以便嵌入 `frontend/dist`。
+Before running `pnpm test:go` separately, run `pnpm build:frontend` so Go can embed `frontend/dist`.
 
-## 真实设备验收
+Go tests cover protocol parsing, state mapping, language selection, history storage, incident handling, session boundaries and estimates. Frontend tests mock the Wails bridge to check range switches, out-of-order requests, window controls, failed language changes, event navigation, retries and gaps in chart data. Verify the HID device and the native Windows tray separately.
 
-- USB 有线连接时，电量、连接方式、充电中和已充满状态一致；
-- 2.4G 接收器连接时，电量和连接方式显示一致；
-- 同时插入有线和接收器时，有线优先；有线读取失败后能尝试接收器；
-- 拔出设备、重新插入设备和读取失败恢复时，不产生重复历史事件；
-- 低于 20% 且非充电状态只提示一次，恢复到阈值以上后再次低于阈值可以重新提示；
-- 历史窗口可以打开，24 小时和 7 天曲线可以切换，未观测区间不会被连线；
-- 默认窗口和最小窗口均无横向或纵向滚动条；展开事件后图表自动缩小，分页与详情弹窗正常；
-- 深浅主题跟随系统，图表文字和状态颜色清楚；
-- 关闭历史窗口后托盘和采样继续运行，重新打开复用窗口；重复启动显示已有窗口，托盘退出结束进程；
-- 充电时长、100% 到 20% 放电观测和“暂无估算”条件符合预期；
-- 关闭程序后立即重新启动，历史数据不能把未运行期间算入充电、放电或续航估算；
-- 移动 exe 后，开机启动菜单不会继续错误显示旧路径仍有效；
-- 右键菜单中的刷新、历史窗口、开机启动和退出操作正常。
+## Windows acceptance checks
+
+- Check the battery level, wired connection, charging and full states over USB. Check the battery and connection through the 2.4G receiver.
+- Connect both devices. Confirm wired priority and fallback to the receiver if the wired read fails.
+- Disconnect, reconnect and recover from a read failure. Confirm that repeated polls do not duplicate incidents.
+- Check that a low-battery notification appears once below 20% when the device is neither charging nor full. Recover to 20% or above and check the next low-battery cycle.
+- Open battery history. Switch between 24 hours and 7 days. Verify that the chart breaks across missing data.
+- Check both the default and minimum window sizes without page scrolling. Filter events, change pages, open a detail dialog and locate the event on the chart.
+- In both languages, drag and double-click the title bar, then minimize, maximize, restore and close the window. Check that navigation and toolbar actions do not drag the window.
+- Test system, light and dark themes. Restart to check persistence. After changing language, check the window, tray menu, tooltip and subsequent notifications.
+- Close the window and verify that monitoring continues. Launch the app again and check that it reuses the existing window. Choose **Quit** from the tray to stop the process.
+- Verify charge duration, the 100% to 20% discharge observation and **No estimate** when data is insufficient.
+- Restart the app immediately after quitting. Confirm that downtime is excluded from charge and discharge durations and the estimate.
+- Move the executable and confirm that a stale startup path is not shown as enabled. Test startup, refresh, history and quit from the tray.

@@ -19,7 +19,8 @@ HID 枚举与读取 → BatteryState → 历史记录/续航计算 → 托盘展
 - `cmd/g3m-battery/history_chart_windows.go`：历史采样连续分段；
 - `cmd/g3m-battery/history_view_windows.go`：前端展示快照、状态区间和事件；
 - `cmd/g3m-battery/app_windows.go`：Wails 绑定、历史窗口生命周期和托盘线程协调；
-- `frontend/src`：React、TypeScript、HeroUI v3、Tailwind CSS v4 和 ECharts 界面；
+- `cmd/g3m-battery/timeline_windows.go`：时间区间与充电、采样中断事件；
+- `frontend/src`：React、TypeScript、shadcn/ui、Tailwind CSS v4 和 ECharts 界面；
 - `cmd/g3m-battery/main_windows.go`：监控循环、状态发布和程序生命周期；
 - `cmd/g3m-battery/tray_windows.go`：隐藏窗口、设备通知注册和消息分发；
 - `cmd/g3m-battery/tray_menu_windows.go`：托盘右键菜单和菜单动作；
@@ -34,6 +35,9 @@ HID 枚举与读取 → BatteryState → 历史记录/续航计算 → 托盘展
 - 保持 Windows 构建约束；新增 Windows API 代码使用 `//go:build windows`；
 - 使用 Go `1.25` 或兼容版本，第三方依赖保持最少；
 - 使用 Wails v2 承载历史窗口，Node.js 24 和 pnpm 构建前端；
+- 标题栏使用 Wails 拖动区域，导航、工具和窗口按钮排除在拖动区域外；
+- 前端文案放在 `frontend/src/i18n/locales`，桌面共享文案放在 `cmd/g3m-battery/locales`。中英文键和参数保持一致，状态判断使用代码值；
+- 对外文档用英文 `.md` 和简体中文 `.zh-CN.md`，同步更新并保留双向链接。提交信息统一使用英文 Conventional Commits；
 - 历史页面必须在窗口内完整展示，不出现横向或纵向滚动条；事件使用分页，详情使用弹窗；
 - Wails 使用主线程，托盘窗口创建、消息循环和销毁在同一个锁定的系统线程运行；关闭历史窗口只隐藏，托盘退出统一结束进程；
 - HID 协议字段和状态映射必须保持显式，遇到未确认的原始值显示未知，不要静默猜测；
@@ -51,9 +55,9 @@ HID 枚举与读取 → BatteryState → 历史记录/续航计算 → 托盘展
 本地构建：
 
 ```text
-pnpm --dir frontend install --frozen-lockfile
-pnpm --dir frontend build
-go build -tags production -trimpath -ldflags="-H=windowsgui" -o g3m-battery.exe ./cmd/g3m-battery
+pnpm install:frontend
+pnpm verify
+pnpm build
 ```
 
 发布流程：
@@ -65,7 +69,7 @@ go build -tags production -trimpath -ldflags="-H=windowsgui" -o g3m-battery.exe 
 
 GitHub Actions 会在推送匹配 `v*.*.*` 的标签后构建 Windows amd64 和 arm64 产物并创建 Release。
 
-详细测试约定见 `TESTING.md`，发布约定见 `DEPLOYMENT.md`。
+日常使用 `pnpm dev`、`pnpm fmt` 和 `pnpm lint`。详细测试约定见 `TESTING.zh-CN.md`，发布约定见 `DEPLOYMENT.zh-CN.md`。
 
 ## 验收重点
 
