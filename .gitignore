@@ -9,6 +9,7 @@
 /bin/
 /dist/
 /frontend/node_modules/
+/node_modules/
 /frontend/dist/
 
 # Go 覆盖率文件

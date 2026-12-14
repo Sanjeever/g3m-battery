@@ -24,15 +24,6 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Check formatting
-        shell: pwsh
-        run: |
-          $unformatted = @(Get-ChildItem -Path cmd/g3m-battery,frontend -Filter *.go -File | ForEach-Object { gofmt -l $_.FullName })
-          if ($unformatted.Count -gt 0) {
-            $unformatted
-            throw "发现未格式化的 Go 文件"
-          }
-
       - name: Check diff
         shell: pwsh
         run: git diff --check
@@ -52,17 +43,8 @@ jobs:
       - name: Install frontend
         run: pnpm --dir frontend install --frozen-lockfile
 
-      - name: Test frontend
-        run: pnpm --dir frontend test
-
-      - name: Build frontend
-        run: pnpm --dir frontend build
-
-      - name: Test
-        run: go test ./...
-
-      - name: Vet
-        run: go vet ./...
+      - name: Check formatting, lint, build and test
+        run: pnpm verify
 
   build:
     name: Build Windows ${{ matrix.goarch }}
@@ -96,9 +78,6 @@ jobs:
       - name: Install frontend
         run: pnpm --dir frontend install --frozen-lockfile
 
-      - name: Build frontend
-        run: pnpm --dir frontend build
-
       - name: Build
         shell: pwsh
         env:
@@ -106,4 +85,4 @@ jobs:
         run: |
           $env:GOOS = "windows"
           $env:CGO_ENABLED = "0"
-          go build -tags production -trimpath -ldflags="-H=windowsgui" -o "ci-${env:GOARCH}.exe" ./cmd/g3m-battery
+          pnpm build "ci-${env:GOARCH}.exe"
