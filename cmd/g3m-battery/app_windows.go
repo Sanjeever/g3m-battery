@@ -17,6 +17,7 @@ import (
 )
 
 type App struct {
+	language    Language
 	ctx         context.Context
 	logger      *log.Logger
 	webviewPath string
@@ -40,7 +41,14 @@ func newApp() *App {
 	if err != nil {
 		log.Fatal(err)
 	}
+	language, err := readLanguage()
+	if err != nil {
+		log.Printf("Cannot read language preference: %v", err)
+		language = Language{"auto", "en"}
+	}
+	english.Store(language.Locale == "en")
 	return &App{
+		language:    language,
 		logger:      log.New(os.Stderr, "g3m-battery: ", log.LstdFlags),
 		webviewPath: filepath.Join(cache, "G3M Battery", "WebView2"),
 		ready:       make(chan struct{}), refresh: make(chan struct{}, 1), stop: make(chan struct{}),

@@ -18,7 +18,7 @@ const pollInterval = 5 * time.Second
 func main() {
 	app := newApp()
 	if err := wails.Run(&options.App{
-		Title: "G3M Pro 电量历史", Width: 1000, Height: 720, MinWidth: 760, MinHeight: 560,
+		Title: windowTitle(), Width: 1000, Height: 720, MinWidth: 760, MinHeight: 560,
 		StartHidden:        true,
 		AssetServer:        &assetserver.Options{Assets: frontend.Assets},
 		Windows:            &windows.Options{Theme: windows.SystemDefault, WebviewUserDataPath: app.webviewPath},
